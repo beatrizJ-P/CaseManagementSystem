@@ -1,6 +1,5 @@
-package controller;
+package model;
 
-import model.Case;
 import repository.CaseRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,6 +26,19 @@ public class CaseController {
             return List.of();
         }
         return caseRepository.searchByClientName(clientName.trim());
+    }
+
+    public Case getCaseDetails(int caseId) {
+        return caseRepository.fetchCaseById(caseId);
+    }
+
+    public boolean editCase(int caseId, String clientName, String caseType,
+                             String description, LocalDate hearingDate) {
+        if (!validateInput(clientName, caseType)) {
+            return false;
+        }
+        Case updatedCase = new Case(caseId, clientName, caseType, description, hearingDate);
+        return caseRepository.updateCase(updatedCase);
     }
 
     private boolean validateInput(String clientName, String caseType) {

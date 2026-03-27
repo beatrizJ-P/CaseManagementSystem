@@ -52,6 +52,51 @@ public class CaseRepository {
         }
     }
 
+    public Case fetchCaseById(int caseId) {
+        String sql = "SELECT * FROM cases WHERE caseId = ?";
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, caseId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                String dateStr = rs.getString("hearingDate");
+                LocalDate date = dateStr != null ? LocalDate.parse(dateStr) : null;
+                return new Case(
+                    rs.getInt("caseId"),
+                    rs.getString("clientName"),
+                    rs.getString("caseType"),
+                    rs.getString("description"),
+                    date
+                );
+            }
+        } catch (SQLException e) {
+            System.out.println("Error fetching case: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public boolean updateCase(Case c) {
+        String sql = """
+            UPDATE cases
+            SET clientName = ?, caseType = ?, description = ?, hearingDate = ?
+            WHERE caseId = ?
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, c.getClientName());
+            pstmt.setString(2, c.getCaseType());
+            pstmt.setString(3, c.getDescription());
+            pstmt.setString(4, c.getHearingDate() != null ?
+                              c.getHearingDate().toString() : null);
+            pstmt.setInt(5, c.getCaseId());
+            pstmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error updating case: " + e.getMessage());
+            return false;
+        }
+    }
+
     public List<Case> searchByClientName(String name) {
         String sql = "SELECT * FROM cases WHERE clientName LIKE ?";
         List<Case> results = new ArrayList<>();
