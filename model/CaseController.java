@@ -1,5 +1,6 @@
 package model;
 
+import model.Case;
 import repository.CaseRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -39,6 +40,10 @@ public class CaseController {
         }
         Case updatedCase = new Case(caseId, clientName, caseType, description, hearingDate);
         return caseRepository.updateCase(updatedCase);
+    }
+
+    public List<Case> getAllCases() {
+        return caseRepository.fetchAllCases();
     }
 
     private boolean validateInput(String clientName, String caseType) {

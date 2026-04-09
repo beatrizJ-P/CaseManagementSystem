@@ -1,9 +1,8 @@
+import model.CaseController;
 import ui.CreateCaseUI;
 import ui.CaseSearchUI;
+import ui.CaseUI;
 import javax.swing.*;
-
-import model.CaseController;
-
 import java.awt.*;
 
 public class Main {
@@ -35,15 +34,19 @@ public class Main {
 
             JButton createBtn = makeButton("Create Case");
             JButton searchBtn = makeButton("Search Cases");
+            JButton viewBtn   = makeButton("View All Cases");
 
             createBtn.addActionListener(e -> new CreateCaseUI(controller).setVisible(true));
             searchBtn.addActionListener(e -> new CaseSearchUI(controller).setVisible(true));
+            viewBtn.addActionListener(e -> new CaseUI(controller).setVisible(true));
 
             centerPanel.add(title);
             centerPanel.add(subtitle);
             centerPanel.add(createBtn);
             centerPanel.add(Box.createRigidArea(new Dimension(0, 15)));
             centerPanel.add(searchBtn);
+            centerPanel.add(Box.createRigidArea(new Dimension(0, 15)));
+            centerPanel.add(viewBtn);
 
             mainPanel.add(centerPanel);
             launcher.setContentPane(mainPanel);

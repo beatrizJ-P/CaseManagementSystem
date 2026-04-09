@@ -8,10 +8,12 @@ import java.util.List;
 
 public class CaseRepository {
 
-    private static final String DB_URL = "jdbc:sqlite:casemanagement.db";
+    private static final String DB_URL = "jdbc:sqlite:" + 
+    System.getProperty("user.dir") + "/casemanagement.db";
 
     public CaseRepository() {
         createTableIfNotExists();
+        System.out.println("DB path: " + System.getProperty("user.dir"));
     }
 
     private void createTableIfNotExists() {
@@ -33,29 +35,28 @@ public class CaseRepository {
     }
 
     public int saveCase(Case c) {
-        String sql = """
-            INSERT INTO cases (clientName, caseType, description, hearingDate)
-            VALUES (?, ?, ?, ?)
-            """;
-        try (Connection conn = DriverManager.getConnection(DB_URL);
-             PreparedStatement pstmt = conn.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
-            pstmt.setString(1, c.getClientName());
-            pstmt.setString(2, c.getCaseType());
-            pstmt.setString(3, c.getDescription());
-            pstmt.setString(4, c.getHearingDate() != null ?
-                              c.getHearingDate().toString() : null);
-            pstmt.executeUpdate();
-            ResultSet keys = pstmt.getGeneratedKeys();
-            if (keys.next()) {
-                return keys.getInt(1);
-            }
-            return -1;
-        } catch (SQLException e) {
-            System.out.println("Error saving case: " + e.getMessage());
-            return -1;
+    String sql = """
+        INSERT INTO cases (clientName, caseType, description, hearingDate)
+        VALUES (?, ?, ?, ?)
+        """;
+    try (Connection conn = DriverManager.getConnection(DB_URL);
+         PreparedStatement pstmt = conn.prepareStatement(sql,
+             Statement.RETURN_GENERATED_KEYS)) {
+        pstmt.setString(1, c.getClientName());
+        pstmt.setString(2, c.getCaseType());
+        pstmt.setString(3, c.getDescription());
+        pstmt.setString(4, c.getHearingDate() != null ?
+                          c.getHearingDate().toString() : null);
+        pstmt.executeUpdate();
+        ResultSet keys = pstmt.getGeneratedKeys();
+        if (keys.next()) {
+            return keys.getInt(1);
         }
+    } catch (SQLException e) {
+        System.out.println("Error saving case: " + e.getMessage());
     }
+    return -1;
+}
 
     public Case fetchCaseById(int caseId) {
         String sql = "SELECT * FROM cases WHERE caseId = ?";
@@ -123,6 +124,29 @@ public class CaseRepository {
             }
         } catch (SQLException e) {
             System.out.println("Error searching: " + e.getMessage());
+        }
+        return results;
+    }
+
+    public List<Case> fetchAllCases() {
+        String sql = "SELECT * FROM cases ORDER BY hearingDate ASC";
+        List<Case> results = new ArrayList<>();
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                String dateStr = rs.getString("hearingDate");
+                LocalDate date = dateStr != null ? LocalDate.parse(dateStr) : null;
+                results.add(new Case(
+                    rs.getInt("caseId"),
+                    rs.getString("clientName"),
+                    rs.getString("caseType"),
+                    rs.getString("description"),
+                    date
+                ));
+            }
+        } catch (SQLException e) {
+            System.out.println("Error fetching all cases: " + e.getMessage());
         }
         return results;
     }
