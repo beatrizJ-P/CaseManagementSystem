@@ -204,13 +204,19 @@ public class CreateCaseUI extends JFrame {
             }
         }
 
-        boolean success = caseController.createCase(clientName, caseType, description, hearingDate);
+        int caseId = caseController.createCase(clientName, caseType, description, hearingDate);
 
-        if (success) {
-            JOptionPane.showMessageDialog(this, "Case created successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+        if (caseId != -1) {
+            JOptionPane.showMessageDialog(this,
+                "Case record has been successfully added.\nCase ID: " + caseId,
+                "Success",
+                JOptionPane.INFORMATION_MESSAGE);
             dispose();
         } else {
-            JOptionPane.showMessageDialog(this, "Failed to create case. Please try again.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                "Failed to create case. Please try again.",
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
         }
     }
 }

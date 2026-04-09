@@ -12,10 +12,10 @@ public class CaseController {
         this.caseRepository = new CaseRepository();
     }
 
-    public boolean createCase(String clientName, String caseType,
-                               String description, LocalDate hearingDate) {
+    public int createCase(String clientName, String caseType,
+                          String description, LocalDate hearingDate) {
         if (!validateInput(clientName, caseType)) {
-            return false;
+            return -1;
         }
         Case newCase = new Case(0, clientName, caseType, description, hearingDate);
         return caseRepository.saveCase(newCase);

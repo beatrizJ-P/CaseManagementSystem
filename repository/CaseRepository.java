@@ -32,23 +32,28 @@ public class CaseRepository {
         }
     }
 
-    public boolean saveCase(Case c) {
+    public int saveCase(Case c) {
         String sql = """
             INSERT INTO cases (clientName, caseType, description, hearingDate)
             VALUES (?, ?, ?, ?)
             """;
         try (Connection conn = DriverManager.getConnection(DB_URL);
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+             PreparedStatement pstmt = conn.prepareStatement(
+                     sql, Statement.RETURN_GENERATED_KEYS)) {
             pstmt.setString(1, c.getClientName());
             pstmt.setString(2, c.getCaseType());
             pstmt.setString(3, c.getDescription());
             pstmt.setString(4, c.getHearingDate() != null ?
                               c.getHearingDate().toString() : null);
             pstmt.executeUpdate();
-            return true;
+            ResultSet keys = pstmt.getGeneratedKeys();
+            if (keys.next()) {
+                return keys.getInt(1);
+            }
+            return -1;
         } catch (SQLException e) {
             System.out.println("Error saving case: " + e.getMessage());
-            return false;
+            return -1;
         }
     }
 
