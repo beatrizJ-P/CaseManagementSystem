@@ -2,6 +2,7 @@ package model;
 
 import repository.CaseRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class CaseController {
@@ -51,6 +52,29 @@ public class CaseController {
         return caseRepository.resolveCase(caseId, resolutionSummary.trim());
     }
 
+    public boolean archiveCase(int caseId, String reason) {
+        if (reason == null || reason.trim().isEmpty()) {
+            return false;
+        }
+        Case existing = caseRepository.fetchCaseById(caseId);
+        if (existing == null || !"Resolved".equals(existing.getStatus())) {
+            return false;
+        }
+        return caseRepository.archiveCase(caseId, reason.trim());
+    }
+
+    public boolean addNoteToCase(int caseId, String content) {
+        if (content == null || content.trim().isEmpty()) {
+            return false;
+        }
+        Note note = new Note(0, caseId, content.trim(), LocalDateTime.now());
+        return caseRepository.saveNote(note);
+    }
+
+    public List<Note> getNotesChronologically(int caseId) {
+        return caseRepository.fetchNotesByCaseId(caseId);
+    }
+
     public List<Case> getAllCases() {
         return caseRepository.fetchAllCases();
     }
@@ -64,4 +88,20 @@ public class CaseController {
         }
         return true;
     }
+
+    public List<Case> getUpcomingHearings() {
+    List<Case> all = caseRepository.fetchAllCases();
+    List<Case> upcoming = new java.util.ArrayList<>();
+    LocalDate today = LocalDate.now();
+    LocalDate sevenDaysLater = today.plusDays(7);
+    for (Case c : all) {
+        if ("Active".equals(c.getStatus()) && c.getHearingDate() != null) {
+            if (!c.getHearingDate().isBefore(today) &&
+                !c.getHearingDate().isAfter(sevenDaysLater)) {
+                upcoming.add(c);
+            }
+        }
+    }
+    return upcoming;
+}
 }

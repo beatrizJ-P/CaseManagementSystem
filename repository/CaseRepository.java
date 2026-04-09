@@ -1,8 +1,10 @@
 package repository;
 
 import model.Case;
+import model.Note;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +16,7 @@ public class CaseRepository {
     public CaseRepository() {
         createTableIfNotExists();
         addStatusColumnIfMissing();
+        createNotesTableIfNotExists();
     }
 
     private void createTableIfNotExists() {
@@ -41,7 +44,25 @@ public class CaseRepository {
              Statement stmt = conn.createStatement()) {
             stmt.execute(sql);
         } catch (SQLException e) {
-            
+            // Column already exists — safe to ignore
+        }
+    }
+
+    private void createNotesTableIfNotExists() {
+        String sql = """
+            CREATE TABLE IF NOT EXISTS notes (
+                noteId      INTEGER PRIMARY KEY AUTOINCREMENT,
+                caseId      INTEGER NOT NULL,
+                content     TEXT NOT NULL,
+                timestamp   TEXT NOT NULL,
+                FOREIGN KEY (caseId) REFERENCES cases(caseId)
+            )
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute(sql);
+        } catch (SQLException e) {
+            System.out.println("Error creating notes table: " + e.getMessage());
         }
     }
 
@@ -135,8 +156,65 @@ public class CaseRepository {
         }
     }
 
+    public boolean archiveCase(int caseId, String reason) {
+        String sql = """
+            UPDATE cases
+            SET status = 'Archived', description = ?
+            WHERE caseId = ?
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, reason);
+            pstmt.setInt(2, caseId);
+            pstmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error archiving case: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean saveNote(Note note) {
+        String sql = """
+            INSERT INTO notes (caseId, content, timestamp)
+            VALUES (?, ?, ?)
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, note.getCaseId());
+            pstmt.setString(2, note.getContent());
+            pstmt.setString(3, note.getTimestamp().toString());
+            pstmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error saving note: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public List<Note> fetchNotesByCaseId(int caseId) {
+        String sql = "SELECT * FROM notes WHERE caseId = ? ORDER BY timestamp ASC";
+        List<Note> results = new ArrayList<>();
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, caseId);
+            ResultSet rs = pstmt.executeQuery();
+            while (rs.next()) {
+                results.add(new Note(
+                    rs.getInt("noteId"),
+                    rs.getInt("caseId"),
+                    rs.getString("content"),
+                    LocalDateTime.parse(rs.getString("timestamp"))
+                ));
+            }
+        } catch (SQLException e) {
+            System.out.println("Error fetching notes: " + e.getMessage());
+        }
+        return results;
+    }
+
     public List<Case> searchByClientName(String name) {
-        String sql = "SELECT * FROM cases WHERE clientName LIKE ?";
+        String sql = "SELECT * FROM cases WHERE clientName LIKE ? AND status != 'Archived'";
         List<Case> results = new ArrayList<>();
         try (Connection conn = DriverManager.getConnection(DB_URL);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -161,7 +239,7 @@ public class CaseRepository {
     }
 
     public List<Case> fetchAllCases() {
-        String sql = "SELECT * FROM cases ORDER BY hearingDate ASC";
+        String sql = "SELECT * FROM cases WHERE status != 'Archived' ORDER BY hearingDate ASC";
         List<Case> results = new ArrayList<>();
         try (Connection conn = DriverManager.getConnection(DB_URL);
              Statement stmt = conn.createStatement();

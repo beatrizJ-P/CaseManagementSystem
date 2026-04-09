@@ -17,8 +17,11 @@ public class CaseUI extends JFrame {
     private JTable casesTable;
     private DefaultTableModel tableModel;
     private JPanel detailPanel;
+    private JPanel notificationPanel;
     private JButton editButton;
     private JButton resolveButton;
+    private JButton archiveButton;
+    private JButton addNoteButton;
     private int selectedCaseId = -1;
 
     public CaseUI(CaseController controller) {
@@ -28,6 +31,7 @@ public class CaseUI extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         initComponents();
         loadAllCases();
+        loadNotifications();
     }
 
     private void initComponents() {
@@ -72,6 +76,21 @@ public class CaseUI extends JFrame {
         legendPanel.add(legendItem(new Color(255, 243, 205), "Hearing within 7 days"));
         legendPanel.add(legendItem(new Color(255, 220, 220), "Overdue hearing"));
         legendPanel.add(legendItem(new Color(220, 240, 220), "Resolved"));
+
+        // --- Notification banner ---
+        notificationPanel = new JPanel();
+        notificationPanel.setLayout(new BoxLayout(notificationPanel, BoxLayout.Y_AXIS));
+        notificationPanel.setBackground(new Color(255, 243, 205));
+        notificationPanel.setBorder(BorderFactory.createCompoundBorder(
+            new MatteBorder(0, 4, 0, 0, new Color(245, 158, 11)),
+            BorderFactory.createEmptyBorder(12, 16, 12, 16)
+        ));
+        notificationPanel.setVisible(false);
+
+        JPanel notificationWrapper = new JPanel(new BorderLayout());
+        notificationWrapper.setBackground(new Color(240, 243, 248));
+        notificationWrapper.setBorder(BorderFactory.createEmptyBorder(0, 60, 10, 60));
+        notificationWrapper.add(notificationPanel, BorderLayout.CENTER);
 
         String[] columns = {"Case ID", "Client Name", "Case Type", "Description", "Hearing Date", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
@@ -222,6 +241,7 @@ public class CaseUI extends JFrame {
                     }
                 });
                 editUI.setVisible(true);
+                editUI.toFront();
             }
         });
 
@@ -243,6 +263,46 @@ public class CaseUI extends JFrame {
                     }
                 });
                 resolveUI.setVisible(true);
+                resolveUI.toFront();
+            }
+        });
+
+        archiveButton = new JButton("Archive Case");
+        archiveButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        archiveButton.setBackground(new Color(200, 80, 80));
+        archiveButton.setForeground(Color.WHITE);
+        archiveButton.setFocusPainted(false);
+        archiveButton.setBorderPainted(false);
+        archiveButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        archiveButton.setEnabled(false);
+        archiveButton.setPreferredSize(new Dimension(140, 40));
+        archiveButton.addActionListener(e -> {
+            if (selectedCaseId != -1) {
+                RemoveCaseUI removeUI = new RemoveCaseUI(caseController, selectedCaseId);
+                removeUI.addWindowListener(new java.awt.event.WindowAdapter() {
+                    public void windowClosed(java.awt.event.WindowEvent e) {
+                        loadAllCases();
+                    }
+                });
+                removeUI.setVisible(true);
+                removeUI.toFront();
+            }
+        });
+
+        addNoteButton = new JButton("Add Note");
+        addNoteButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        addNoteButton.setBackground(new Color(100, 116, 139));
+        addNoteButton.setForeground(Color.WHITE);
+        addNoteButton.setFocusPainted(false);
+        addNoteButton.setBorderPainted(false);
+        addNoteButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        addNoteButton.setEnabled(false);
+        addNoteButton.setPreferredSize(new Dimension(120, 40));
+        addNoteButton.addActionListener(e -> {
+            if (selectedCaseId != -1) {
+                AddNoteUI addNoteUI = new AddNoteUI(caseController, selectedCaseId);
+                addNoteUI.setVisible(true);
+                addNoteUI.toFront();
             }
         });
 
@@ -253,7 +313,9 @@ public class CaseUI extends JFrame {
 
         JPanel actionBtnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         actionBtnPanel.setBackground(new Color(240, 243, 248));
+        actionBtnPanel.add(archiveButton);
         actionBtnPanel.add(resolveButton);
+        actionBtnPanel.add(addNoteButton);
         actionBtnPanel.add(editButton);
         detailWrapper.add(actionBtnPanel, BorderLayout.SOUTH);
 
@@ -264,9 +326,12 @@ public class CaseUI extends JFrame {
                     selectedCaseId = (int) tableModel.getValueAt(row, 0);
                     String status = (String) tableModel.getValueAt(row, 5);
                     showCaseDetails(selectedCaseId);
-                    boolean isActive = !"Resolved".equals(status);
+                    boolean isActive = "Active".equals(status);
+                    boolean isResolved = "Resolved".equals(status);
                     editButton.setEnabled(isActive);
                     resolveButton.setEnabled(isActive);
+                    addNoteButton.setEnabled(isActive);
+                    archiveButton.setEnabled(isResolved);
                 }
             }
         });
@@ -277,7 +342,7 @@ public class CaseUI extends JFrame {
                     int row = casesTable.getSelectedRow();
                     if (row != -1) {
                         String status = (String) tableModel.getValueAt(row, 5);
-                        if ("Resolved".equals(status)) return;
+                        if (!"Active".equals(status)) return;
                         selectedCaseId = (int) tableModel.getValueAt(row, 0);
                         EditCaseUI editUI = new EditCaseUI(caseController, selectedCaseId);
                         editUI.addWindowListener(new java.awt.event.WindowAdapter() {
@@ -286,6 +351,7 @@ public class CaseUI extends JFrame {
                             }
                         });
                         editUI.setVisible(true);
+                        editUI.toFront();
                     }
                 }
             }
@@ -300,12 +366,46 @@ public class CaseUI extends JFrame {
         topSection.setBackground(new Color(240, 243, 248));
         topSection.add(topBar, BorderLayout.NORTH);
         topSection.add(legendPanel, BorderLayout.CENTER);
+        topSection.add(notificationWrapper, BorderLayout.SOUTH);
 
         mainPanel.add(topSection, BorderLayout.NORTH);
         mainPanel.add(tableWrapper, BorderLayout.CENTER);
         mainPanel.add(detailWrapper, BorderLayout.SOUTH);
 
         setContentPane(mainPanel);
+    }
+
+    private void loadNotifications() {
+        List<Case> upcoming = caseController.getUpcomingHearings();
+        notificationPanel.removeAll();
+
+        if (upcoming.isEmpty()) {
+            notificationPanel.setVisible(false);
+            return;
+        }
+
+        JLabel title = new JLabel("Upcoming Hearings — Next 7 Days");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        title.setForeground(new Color(120, 80, 0));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        notificationPanel.add(title);
+        notificationPanel.add(Box.createRigidArea(new Dimension(0, 6)));
+
+        for (Case c : upcoming) {
+            JLabel entry = new JLabel("  Case #" + c.getCaseId()
+                + " — " + c.getClientName()
+                + " | " + c.getCaseType()
+                + " | Hearing: " + c.getHearingDate().toString());
+            entry.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            entry.setForeground(new Color(100, 65, 0));
+            entry.setAlignmentX(Component.LEFT_ALIGNMENT);
+            notificationPanel.add(entry);
+            notificationPanel.add(Box.createRigidArea(new Dimension(0, 3)));
+        }
+
+        notificationPanel.setVisible(true);
+        notificationPanel.revalidate();
+        notificationPanel.repaint();
     }
 
     private void loadAllCases() {
