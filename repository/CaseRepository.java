@@ -8,12 +8,12 @@ import java.util.List;
 
 public class CaseRepository {
 
-    private static final String DB_URL = "jdbc:sqlite:" + 
-    System.getProperty("user.dir") + "/casemanagement.db";
+    private static final String DB_URL = "jdbc:sqlite:" +
+        System.getProperty("user.dir") + "/casemanagement.db";
 
     public CaseRepository() {
         createTableIfNotExists();
-        System.out.println("DB path: " + System.getProperty("user.dir"));
+        addStatusColumnIfMissing();
     }
 
     private void createTableIfNotExists() {
@@ -23,7 +23,8 @@ public class CaseRepository {
                 clientName  TEXT NOT NULL,
                 caseType    TEXT NOT NULL,
                 description TEXT,
-                hearingDate TEXT
+                hearingDate TEXT,
+                status      TEXT DEFAULT 'Active'
             )
             """;
         try (Connection conn = DriverManager.getConnection(DB_URL);
@@ -34,29 +35,40 @@ public class CaseRepository {
         }
     }
 
-    public int saveCase(Case c) {
-    String sql = """
-        INSERT INTO cases (clientName, caseType, description, hearingDate)
-        VALUES (?, ?, ?, ?)
-        """;
-    try (Connection conn = DriverManager.getConnection(DB_URL);
-         PreparedStatement pstmt = conn.prepareStatement(sql,
-             Statement.RETURN_GENERATED_KEYS)) {
-        pstmt.setString(1, c.getClientName());
-        pstmt.setString(2, c.getCaseType());
-        pstmt.setString(3, c.getDescription());
-        pstmt.setString(4, c.getHearingDate() != null ?
-                          c.getHearingDate().toString() : null);
-        pstmt.executeUpdate();
-        ResultSet keys = pstmt.getGeneratedKeys();
-        if (keys.next()) {
-            return keys.getInt(1);
+    private void addStatusColumnIfMissing() {
+        String sql = "ALTER TABLE cases ADD COLUMN status TEXT DEFAULT 'Active'";
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute(sql);
+        } catch (SQLException e) {
+            
         }
-    } catch (SQLException e) {
-        System.out.println("Error saving case: " + e.getMessage());
     }
-    return -1;
-}
+
+    public int saveCase(Case c) {
+        String sql = """
+            INSERT INTO cases (clientName, caseType, description, hearingDate, status)
+            VALUES (?, ?, ?, ?, ?)
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql,
+                 Statement.RETURN_GENERATED_KEYS)) {
+            pstmt.setString(1, c.getClientName());
+            pstmt.setString(2, c.getCaseType());
+            pstmt.setString(3, c.getDescription());
+            pstmt.setString(4, c.getHearingDate() != null ?
+                              c.getHearingDate().toString() : null);
+            pstmt.setString(5, c.getStatus() != null ? c.getStatus() : "Active");
+            pstmt.executeUpdate();
+            ResultSet keys = pstmt.getGeneratedKeys();
+            if (keys.next()) {
+                return keys.getInt(1);
+            }
+        } catch (SQLException e) {
+            System.out.println("Error saving case: " + e.getMessage());
+        }
+        return -1;
+    }
 
     public Case fetchCaseById(int caseId) {
         String sql = "SELECT * FROM cases WHERE caseId = ?";
@@ -72,7 +84,8 @@ public class CaseRepository {
                     rs.getString("clientName"),
                     rs.getString("caseType"),
                     rs.getString("description"),
-                    date
+                    date,
+                    rs.getString("status")
                 );
             }
         } catch (SQLException e) {
@@ -84,7 +97,7 @@ public class CaseRepository {
     public boolean updateCase(Case c) {
         String sql = """
             UPDATE cases
-            SET clientName = ?, caseType = ?, description = ?, hearingDate = ?
+            SET clientName = ?, caseType = ?, description = ?, hearingDate = ?, status = ?
             WHERE caseId = ?
             """;
         try (Connection conn = DriverManager.getConnection(DB_URL);
@@ -94,11 +107,30 @@ public class CaseRepository {
             pstmt.setString(3, c.getDescription());
             pstmt.setString(4, c.getHearingDate() != null ?
                               c.getHearingDate().toString() : null);
-            pstmt.setInt(5, c.getCaseId());
+            pstmt.setString(5, c.getStatus() != null ? c.getStatus() : "Active");
+            pstmt.setInt(6, c.getCaseId());
             pstmt.executeUpdate();
             return true;
         } catch (SQLException e) {
             System.out.println("Error updating case: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean resolveCase(int caseId, String resolutionSummary) {
+        String sql = """
+            UPDATE cases
+            SET status = 'Resolved', description = ?
+            WHERE caseId = ?
+            """;
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, resolutionSummary);
+            pstmt.setInt(2, caseId);
+            pstmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error resolving case: " + e.getMessage());
             return false;
         }
     }
@@ -113,14 +145,14 @@ public class CaseRepository {
             while (rs.next()) {
                 String dateStr = rs.getString("hearingDate");
                 LocalDate date = dateStr != null ? LocalDate.parse(dateStr) : null;
-                Case c = new Case(
+                results.add(new Case(
                     rs.getInt("caseId"),
                     rs.getString("clientName"),
                     rs.getString("caseType"),
                     rs.getString("description"),
-                    date
-                );
-                results.add(c);
+                    date,
+                    rs.getString("status")
+                ));
             }
         } catch (SQLException e) {
             System.out.println("Error searching: " + e.getMessage());
@@ -142,7 +174,8 @@ public class CaseRepository {
                     rs.getString("clientName"),
                     rs.getString("caseType"),
                     rs.getString("description"),
-                    date
+                    date,
+                    rs.getString("status")
                 ));
             }
         } catch (SQLException e) {

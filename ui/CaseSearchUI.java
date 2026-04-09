@@ -129,21 +129,22 @@ public class CaseSearchUI extends JFrame {
         resultsTable.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 if (e.getClickCount() == 2) {
-                    int row = resultsTable.getSelectedRow();
+                 int row = resultsTable.getSelectedRow();
                     if (row != -1) {
-                        int caseId = (int) tableModel.getValueAt(row, 0);
-                        EditCaseUI editUI = new EditCaseUI(caseController, caseId);
-                        editUI.addWindowListener(new java.awt.event.WindowAdapter() {
-                            public void windowClosed(java.awt.event.WindowEvent e) {
-                                searchCases();
-                            }
-                        });
-                        editUI.setVisible(true);
-                    }
+                         int caseId = (int) tableModel.getValueAt(row, 0);
+                         EditCaseUI editUI = new EditCaseUI(caseController, caseId);
+                            if (editUI.isDisplayable()) {
+                                editUI.addWindowListener(new java.awt.event.WindowAdapter() {
+                                  public void windowClosed(java.awt.event.WindowEvent e) {
+                                  searchCases();
+                        }
+                    });
+                    editUI.setVisible(true);
                 }
             }
-        });
-
+        }
+    }
+});
         resultsTable.getColumnModel().getColumn(0).setPreferredWidth(80);
         resultsTable.getColumnModel().getColumn(1).setPreferredWidth(200);
         resultsTable.getColumnModel().getColumn(2).setPreferredWidth(160);

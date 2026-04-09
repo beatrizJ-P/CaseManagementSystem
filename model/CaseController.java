@@ -1,6 +1,5 @@
 package model;
 
-import model.Case;
 import repository.CaseRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,7 +17,7 @@ public class CaseController {
         if (!validateInput(clientName, caseType)) {
             return -1;
         }
-        Case newCase = new Case(0, clientName, caseType, description, hearingDate);
+        Case newCase = new Case(0, clientName, caseType, description, hearingDate, "Active");
         return caseRepository.saveCase(newCase);
     }
 
@@ -38,8 +37,18 @@ public class CaseController {
         if (!validateInput(clientName, caseType)) {
             return false;
         }
-        Case updatedCase = new Case(caseId, clientName, caseType, description, hearingDate);
+        Case existing = caseRepository.fetchCaseById(caseId);
+        String status = existing != null ? existing.getStatus() : "Active";
+        Case updatedCase = new Case(caseId, clientName, caseType,
+                                    description, hearingDate, status);
         return caseRepository.updateCase(updatedCase);
+    }
+
+    public boolean resolveCase(int caseId, String resolutionSummary) {
+        if (resolutionSummary == null || resolutionSummary.trim().isEmpty()) {
+            return false;
+        }
+        return caseRepository.resolveCase(caseId, resolutionSummary.trim());
     }
 
     public List<Case> getAllCases() {

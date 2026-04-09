@@ -18,6 +18,7 @@ public class CaseUI extends JFrame {
     private DefaultTableModel tableModel;
     private JPanel detailPanel;
     private JButton editButton;
+    private JButton resolveButton;
     private int selectedCaseId = -1;
 
     public CaseUI(CaseController controller) {
@@ -70,6 +71,7 @@ public class CaseUI extends JFrame {
         legendPanel.setBorder(BorderFactory.createEmptyBorder(0, 60, 10, 60));
         legendPanel.add(legendItem(new Color(255, 243, 205), "Hearing within 7 days"));
         legendPanel.add(legendItem(new Color(255, 220, 220), "Overdue hearing"));
+        legendPanel.add(legendItem(new Color(220, 240, 220), "Resolved"));
 
         String[] columns = {"Case ID", "Client Name", "Case Type", "Description", "Hearing Date", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
@@ -80,9 +82,12 @@ public class CaseUI extends JFrame {
             public Component prepareRenderer(javax.swing.table.TableCellRenderer r, int row, int col) {
                 Component c = super.prepareRenderer(r, row, col);
                 if (!isRowSelected(row)) {
+                    String status = (String) tableModel.getValueAt(row, 5);
                     String hearingStr = (String) tableModel.getValueAt(row, 4);
                     Color bg;
-                    if (!"N/A".equals(hearingStr)) {
+                    if ("Resolved".equals(status)) {
+                        bg = new Color(220, 240, 220);
+                    } else if (!"N/A".equals(hearingStr)) {
                         try {
                             LocalDate hearing = LocalDate.parse(hearingStr);
                             LocalDate today = LocalDate.now();
@@ -220,23 +225,48 @@ public class CaseUI extends JFrame {
             }
         });
 
+        resolveButton = new JButton("Mark as Resolved");
+        resolveButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        resolveButton.setBackground(new Color(34, 197, 94));
+        resolveButton.setForeground(Color.WHITE);
+        resolveButton.setFocusPainted(false);
+        resolveButton.setBorderPainted(false);
+        resolveButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        resolveButton.setEnabled(false);
+        resolveButton.setPreferredSize(new Dimension(160, 40));
+        resolveButton.addActionListener(e -> {
+            if (selectedCaseId != -1) {
+                ResolveCaseUI resolveUI = new ResolveCaseUI(caseController, selectedCaseId);
+                resolveUI.addWindowListener(new java.awt.event.WindowAdapter() {
+                    public void windowClosed(java.awt.event.WindowEvent e) {
+                        loadAllCases();
+                    }
+                });
+                resolveUI.setVisible(true);
+            }
+        });
+
         JPanel detailWrapper = new JPanel(new BorderLayout());
         detailWrapper.setBackground(new Color(240, 243, 248));
         detailWrapper.setBorder(BorderFactory.createEmptyBorder(16, 60, 40, 60));
         detailWrapper.add(detailPanel, BorderLayout.CENTER);
 
-        JPanel editBtnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 10));
-        editBtnPanel.setBackground(new Color(240, 243, 248));
-        editBtnPanel.add(editButton);
-        detailWrapper.add(editBtnPanel, BorderLayout.SOUTH);
+        JPanel actionBtnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        actionBtnPanel.setBackground(new Color(240, 243, 248));
+        actionBtnPanel.add(resolveButton);
+        actionBtnPanel.add(editButton);
+        detailWrapper.add(actionBtnPanel, BorderLayout.SOUTH);
 
         casesTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int row = casesTable.getSelectedRow();
                 if (row != -1) {
                     selectedCaseId = (int) tableModel.getValueAt(row, 0);
+                    String status = (String) tableModel.getValueAt(row, 5);
                     showCaseDetails(selectedCaseId);
-                    editButton.setEnabled(true);
+                    boolean isActive = !"Resolved".equals(status);
+                    editButton.setEnabled(isActive);
+                    resolveButton.setEnabled(isActive);
                 }
             }
         });
@@ -246,6 +276,8 @@ public class CaseUI extends JFrame {
                 if (e.getClickCount() == 2) {
                     int row = casesTable.getSelectedRow();
                     if (row != -1) {
+                        String status = (String) tableModel.getValueAt(row, 5);
+                        if ("Resolved".equals(status)) return;
                         selectedCaseId = (int) tableModel.getValueAt(row, 0);
                         EditCaseUI editUI = new EditCaseUI(caseController, selectedCaseId);
                         editUI.addWindowListener(new java.awt.event.WindowAdapter() {
@@ -294,7 +326,7 @@ public class CaseUI extends JFrame {
                 c.getCaseType(),
                 c.getDescription(),
                 hearingStr,
-                "Active"
+                c.getStatus()
             });
         }
     }
@@ -319,6 +351,8 @@ public class CaseUI extends JFrame {
         detailPanel.add(sep);
         detailPanel.add(Box.createRigidArea(new Dimension(0, 12)));
         detailPanel.add(detailRow("Case Type", c.getCaseType()));
+        detailPanel.add(Box.createRigidArea(new Dimension(0, 6)));
+        detailPanel.add(detailRow("Status", c.getStatus()));
         detailPanel.add(Box.createRigidArea(new Dimension(0, 6)));
         detailPanel.add(detailRow("Hearing Date",
             c.getHearingDate() != null ? c.getHearingDate().toString() : "Not set"));

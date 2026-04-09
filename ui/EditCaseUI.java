@@ -32,6 +32,14 @@ public class EditCaseUI extends JFrame {
             return;
         }
 
+        if ("Resolved".equals(existingCase.getStatus())) {
+    JOptionPane.showMessageDialog(null,
+        "This case has been resolved and cannot be edited.",
+        "Case Resolved", JOptionPane.WARNING_MESSAGE);
+    dispose();
+    return;
+}
+
         initUI();
     }
 
