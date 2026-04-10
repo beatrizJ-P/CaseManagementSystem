@@ -24,12 +24,13 @@ public class LoginUI extends JFrame {
     private void initUI() {
         setTitle("Case Management System — Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1280, 800);
-        setLocationRelativeTo(null);
         setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
 
         JPanel mainPanel = new JPanel(new GridBagLayout());
         mainPanel.setBackground(new Color(240, 243, 248));
+        mainPanel.setPreferredSize(screen);
 
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -54,14 +55,14 @@ public class LoginUI extends JFrame {
         JSeparator sep = new JSeparator();
         sep.setForeground(new Color(210, 218, 230));
         sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        sep.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel loginHeading = new JLabel("Sign In");
         loginHeading.setFont(new Font("Segoe UI", Font.BOLD, 22));
         loginHeading.setForeground(new Color(30, 40, 55));
-        loginHeading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        loginHeading.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         usernameField = styledField();
-
         passwordField = new JPasswordField();
         passwordField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         passwordField.setBackground(new Color(240, 243, 248));
@@ -72,12 +73,12 @@ public class LoginUI extends JFrame {
             BorderFactory.createEmptyBorder(8, 10, 8, 10)
         ));
         passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        passwordField.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         errorLabel = new JLabel(" ");
         errorLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         errorLabel.setForeground(new Color(200, 80, 80));
-        errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         loginButton = new JButton("Sign In");
         loginButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
@@ -87,7 +88,7 @@ public class LoginUI extends JFrame {
         loginButton.setBorderPainted(false);
         loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-        loginButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         card.add(systemTitle);
         card.add(Box.createRigidArea(new Dimension(0, 4)));
@@ -111,6 +112,7 @@ public class LoginUI extends JFrame {
 
         mainPanel.add(card);
         setContentPane(mainPanel);
+        setVisible(true);
 
         loginButton.addActionListener(e -> handleLogin());
         passwordField.addKeyListener(new KeyAdapter() {
@@ -148,14 +150,14 @@ public class LoginUI extends JFrame {
         JTextField field = new JTextField();
         field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         field.setBackground(new Color(240, 243, 248));
-        field.setForeground(new Color(50, 65, 65));
+        field.setForeground(new Color(50, 65, 85));
         field.setCaretColor(new Color(30, 40, 55));
         field.setBorder(BorderFactory.createCompoundBorder(
             new LineBorder(new Color(210, 218, 230), 1, true),
             BorderFactory.createEmptyBorder(8, 10, 8, 10)
         ));
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setAlignmentX(Component.CENTER_ALIGNMENT);
         return field;
     }
 
@@ -163,7 +165,7 @@ public class LoginUI extends JFrame {
         JLabel label = new JLabel(text);
         label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         label.setForeground(new Color(100, 115, 135));
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
         return label;
     }
 }

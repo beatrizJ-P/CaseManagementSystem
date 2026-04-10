@@ -77,7 +77,7 @@ public class CaseUI extends JFrame {
         legendPanel.add(legendItem(new Color(255, 220, 220), "Overdue hearing"));
         legendPanel.add(legendItem(new Color(220, 240, 220), "Resolved"));
 
-        // --- Notification banner ---
+        
         notificationPanel = new JPanel();
         notificationPanel.setLayout(new BoxLayout(notificationPanel, BoxLayout.Y_AXIS));
         notificationPanel.setBackground(new Color(255, 243, 205));
