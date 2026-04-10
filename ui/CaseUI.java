@@ -31,7 +31,6 @@ public class CaseUI extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         initComponents();
         loadAllCases();
-        loadNotifications();
     }
 
     private void initComponents() {
@@ -77,7 +76,6 @@ public class CaseUI extends JFrame {
         legendPanel.add(legendItem(new Color(255, 220, 220), "Overdue hearing"));
         legendPanel.add(legendItem(new Color(220, 240, 220), "Resolved"));
 
-        
         notificationPanel = new JPanel();
         notificationPanel.setLayout(new BoxLayout(notificationPanel, BoxLayout.Y_AXIS));
         notificationPanel.setBackground(new Color(255, 243, 205));
@@ -375,12 +373,53 @@ public class CaseUI extends JFrame {
         setContentPane(mainPanel);
     }
 
+    private void loadAllCases() {
+        selectedCaseId = -1;
+        detailPanel.removeAll();
+        JLabel placeholder = new JLabel("Select a case above to view its details.");
+        placeholder.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        placeholder.setForeground(new Color(150, 165, 185));
+        placeholder.setAlignmentX(Component.LEFT_ALIGNMENT);
+        detailPanel.add(placeholder);
+        detailPanel.revalidate();
+        detailPanel.repaint();
+        editButton.setEnabled(false);
+        resolveButton.setEnabled(false);
+        addNoteButton.setEnabled(false);
+        archiveButton.setEnabled(false);
+
+        tableModel.setRowCount(0);
+        List<Case> cases = caseController.getAllCases();
+        if (cases.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                "No case records found in the database.",
+                "No Cases", JOptionPane.INFORMATION_MESSAGE);
+            loadNotifications();
+            return;
+        }
+        for (Case c : cases) {
+            String hearingStr = c.getHearingDate() != null
+                ? c.getHearingDate().toString() : "N/A";
+            tableModel.addRow(new Object[]{
+                c.getCaseId(),
+                c.getClientName(),
+                c.getCaseType(),
+                c.getDescription(),
+                hearingStr,
+                c.getStatus()
+            });
+        }
+        loadNotifications();
+    }
+
     private void loadNotifications() {
         List<Case> upcoming = caseController.getUpcomingHearings();
         notificationPanel.removeAll();
 
         if (upcoming.isEmpty()) {
             notificationPanel.setVisible(false);
+            notificationPanel.revalidate();
+            notificationPanel.repaint();
             return;
         }
 
@@ -406,29 +445,6 @@ public class CaseUI extends JFrame {
         notificationPanel.setVisible(true);
         notificationPanel.revalidate();
         notificationPanel.repaint();
-    }
-
-    private void loadAllCases() {
-        tableModel.setRowCount(0);
-        List<Case> cases = caseController.getAllCases();
-        if (cases.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "No case records found in the database.",
-                "No Cases", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        for (Case c : cases) {
-            String hearingStr = c.getHearingDate() != null
-                ? c.getHearingDate().toString() : "N/A";
-            tableModel.addRow(new Object[]{
-                c.getCaseId(),
-                c.getClientName(),
-                c.getCaseType(),
-                c.getDescription(),
-                hearingStr,
-                c.getStatus()
-            });
-        }
     }
 
     private void showCaseDetails(int caseId) {
